@@ -1,0 +1,12 @@
+{
+  "name": "md5-tools",
+  "version": "1.0.0",
+  "description": "速编在线工具 / Subu Tools — 纯静态 HTML 工具页",
+  "private": true,
+  "main": "index.html",
+  "scripts": {
+    "start": "npx --yes http-server . -c-1 -p 8000",
+    "serve": "npx --yes live-server --port=8000 --host=localhost",
+    "server": "npx --yes http-server . -p 8000 -c-1"
+  }
+}

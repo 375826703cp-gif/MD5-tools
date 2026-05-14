@@ -1,0 +1,1912 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      Subu Tools | Base64, JWT, JSON, MD5, encodings & hashes (client-side)
+    </title>
+    <meta
+      name="description"
+      id="meta-desc"
+      content="Subu Tools: free in-browser utilities for Base64, URL/HTML, JSON, timestamps, hex, SHA, MD5, regex, JWT payload decode. Runs locally."
+    />
+    <meta
+      name="keywords"
+      id="meta-keywords"
+      content="Base64 decode online,JWT decode,JSON formatter,MD5 online,Unix timestamp,hex,regex,online tools,client-side"
+    />
+    <meta name="robots" content="index,follow" />
+    <meta name="application-name" id="meta-appname" content="Subu Tools" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" id="og-locale" content="en_US" />
+    <meta
+      property="og:title"
+      id="og-title"
+      content="Subu Tools | Base64, JWT, JSON, MD5 online"
+    />
+    <meta
+      property="og:description"
+      id="og-desc"
+      content="Free browser-based tools: Base64, URL, JSON, JWT, MD5, SHA, timestamps, hex, regex. Runs locally."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" id="tw-title" content="Subu Tools" />
+    <meta
+      name="twitter:description"
+      id="tw-desc"
+      content="Base64, JWT, JSON, MD5 and more — runs in your browser."
+    />
+    <script type="application/ld+json" id="schema-ld">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Subu Tools",
+        "inLanguage": "en"
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        /* 工具卡内多行输入：随视口增高，大屏有上限避免过高 */
+        --io-textarea-min-h: clamp(7rem, 30vh, 26rem);
+        --io-textarea-min-h-span2: clamp(7.5rem, 32vh, 28rem);
+        --bg: #f0f2f6;
+        --card: #fff;
+        --border: #d8dde6;
+        --text: #16181d;
+        --muted: #5c6473;
+        --accent: #0b57d0;
+        --accent-h: #0948ad;
+        --danger: #b3261e;
+        --radius: 10px;
+        --font:
+          system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC",
+          "Microsoft YaHei", sans-serif;
+        --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --card: #1a1d24;
+          --border: #343b48;
+          --text: #e8eaed;
+          --muted: #9aa3b2;
+          --accent: #8ab4f8;
+          --accent-h: #a8c7fa;
+          --danger: #f28b82;
+        }
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      #main-content {
+        position: relative;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.45;
+      }
+      /* 联盟 popunder 常在 body 追加 fixed 全屏层；抬高主站容器并（见下方脚本）移到 body 末尾以压住同 z-index 的注入层 */
+      .app-root {
+        position: relative;
+        z-index: 2147483647;
+      }
+      .layout {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0.75rem clamp(0.5rem, 2vw, 1.25rem);
+        display: grid;
+        grid-template-columns: 160px minmax(0, 1fr) 160px;
+        grid-template-rows: 1fr;
+        gap: 0.75rem;
+        align-items: start;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      @media (max-width: 1100px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .ads-rail,
+        .ads-rail--left {
+          display: none;
+        }
+      }
+      .ads-rail {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        position: sticky;
+        top: 0.75rem;
+        align-self: start;
+        width: 160px;
+        flex-shrink: 0;
+      }
+      .ad-slot {
+        flex-shrink: 0;
+        width: 160px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: var(--radius);
+        box-sizing: border-box;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        overflow: hidden;
+      }
+      .ad-slot--160x600 {
+        height: 600px;
+      }
+      .ad-slot--160x300 {
+        height: 300px;
+      }
+      .ad-slot--placeholder {
+        background: linear-gradient(
+          180deg,
+          var(--card) 0%,
+          rgba(0, 0, 0, 0.02) 100%
+        );
+      }
+      @media (prefers-color-scheme: dark) {
+        .ad-slot--placeholder {
+          background: linear-gradient(
+            180deg,
+            var(--card) 0%,
+            rgba(255, 255, 255, 0.03) 100%
+          );
+        }
+      }
+      .main-col {
+        min-width: 0;
+        min-height: 0;
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem 1.1rem;
+        padding-right: clamp(7rem, 12vw, 9rem);
+        margin-bottom: 0.65rem;
+        flex-shrink: 0;
+      }
+      .lang-toolbar {
+        position: absolute;
+        top: 0.65rem;
+        right: clamp(0.5rem, 2vw, 1rem);
+        z-index: 200;
+        display: flex;
+        gap: 0.2rem;
+        align-items: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.2rem;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+      }
+      .lang-toolbar button {
+        font: inherit;
+        cursor: pointer;
+        padding: 0.35rem 0.55rem;
+        border-radius: 6px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text);
+        min-width: 2.4rem;
+      }
+      .lang-toolbar button.lang-active {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .lang-toolbar button:hover:not(.lang-active) {
+        border-color: var(--border);
+        background: rgba(0, 0, 0, 0.04);
+      }
+      @media (prefers-color-scheme: dark) {
+        .lang-toolbar button:hover:not(.lang-active) {
+          background: rgba(255, 255, 255, 0.06);
+        }
+      }
+      header .site-brand {
+        margin: 0 0 0.25rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+      }
+      header h1 {
+        margin: 0 0 0.45rem;
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      header .site-lead {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.92rem;
+        line-height: 1.55;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-bottom: 0.65rem;
+        flex-shrink: 0;
+      }
+      .tabs button {
+        font: inherit;
+        cursor: pointer;
+        padding: 0.4rem 0.65rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+      }
+      .tabs button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .tabs button[aria-selected="true"] {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .panel {
+        display: none;
+      }
+      .panel[aria-hidden="false"] {
+        display: grid;
+        gap: 0.65rem;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        align-content: start;
+      }
+      @media (min-width: 720px) {
+        .panel[aria-hidden="false"] {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      .tool {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        min-height: 0;
+      }
+      /* 仅含一张全宽工具卡的面板：纵向拉高，输入/输出框分摊剩余高度 */
+      .panel[aria-hidden="false"] > .tool.span2:only-child {
+        min-height: calc(100vh - 12.5rem);
+        min-height: calc(100dvh - 12.5rem);
+      }
+      .panel[aria-hidden="false"] > .tool.span2:only-child textarea {
+        flex: 1 1 0;
+        min-height: var(--io-textarea-min-h);
+      }
+      .tool h3 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid var(--border);
+      }
+      label {
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      textarea,
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        font-family: var(--mono);
+        font-size: 0.82rem;
+        padding: 0.5rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: inherit;
+      }
+      textarea {
+        min-height: var(--io-textarea-min-h);
+        min-width: 0;
+        resize: vertical;
+      }
+      .tool.span2:not(:only-child) textarea {
+        min-height: var(--io-textarea-min-h-span2);
+      }
+      #re-repl {
+        min-height: 3.75rem;
+        max-height: 12rem;
+      }
+      textarea:focus,
+      input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+      }
+      .btn {
+        font: inherit;
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        padding: 0.38rem 0.7rem;
+        background: var(--accent);
+        color: #fff;
+      }
+      .btn:hover {
+        background: var(--accent-h);
+      }
+      .btn.outline {
+        background: transparent;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      .btn.outline:hover {
+        background: rgba(11, 87, 208, 0.08);
+      }
+      .msg {
+        font-size: 0.78rem;
+        min-height: 1.15em;
+        color: var(--danger);
+      }
+      .msg.ok {
+        color: var(--muted);
+      }
+      footer {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0 clamp(0.5rem, 2vw, 1.25rem) 1.25rem;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+      footer a {
+        color: var(--accent);
+      }
+      .span2 {
+        grid-column: 1 / -1;
+      }
+    </style>
+    <!-- ProfitableCPM popunder：按联盟说明全页仅挂一处 -->
+    <!-- <script
+      src="https://pl29316956.profitablecpmratenetwork.com/bc/ec/eb/bceceb96088771f65ff3288758b433fa.js"
+    ></script> -->
+    <!-- 弹出 -->
+    <script src="https://molecularshindy.com/d8/45/49/d84549d4da8e0214ac3a12ad4a662cbc.js"></script>
+  </head>
+  <body>
+    <div class="layout">
+      <aside
+        class="ads-rail ads-rail--left"
+        aria-label="Advertisement"
+        aria-hidden="true"
+      >
+        <div
+          class="ad-slot ad-slot--160x600"
+          data-ad="160x600-left"
+          data-ad-placement="banner-sidebar"
+          aria-hidden="true"
+        >
+          <script>
+            atOptions = {
+              key: "a61e56814e928cb8c00c19a692c5dd2d",
+              format: "iframe",
+              height: 600,
+              width: 160,
+              params: {},
+            };
+          </script>
+          <script
+            src="https://molecularshindy.com/a61e56814e928cb8c00c19a692c5dd2d/invoke.js"
+          ></script>
+        </div>
+      </aside>
+
+      <main class="main-col" id="main-content">
+        <header>
+          <p class="site-brand" data-i18n="siteBrand"></p>
+          <h1 data-i18n="headline"></h1>
+          <p class="site-lead" data-i18n-html="leadHtml"></p>
+        </header>
+        <div
+          class="lang-toolbar"
+          role="group"
+          id="lang-toolbar"
+          data-i18n-aria="langToolbarAria"
+        >
+          <button
+            type="button"
+            id="lang-en"
+            class="lang-active"
+            aria-pressed="true"
+            data-i18n="langEn"
+          ></button>
+          <button
+            type="button"
+            id="lang-zh"
+            aria-pressed="false"
+            data-i18n="langZh"
+          ></button>
+        </div>
+        <div class="tabs" role="tablist" data-i18n-aria="tablistAria">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="tab-enc"
+            id="tabbtn-enc"
+            data-tab="enc"
+            data-i18n="tabEnc"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-html"
+            id="tabbtn-html"
+            data-tab="html"
+            data-i18n="tabHtml"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-json"
+            id="tabbtn-json"
+            data-tab="json"
+            data-i18n="tabJson"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-time"
+            id="tabbtn-time"
+            data-tab="time"
+            data-i18n="tabTime"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-hex"
+            id="tabbtn-hex"
+            data-tab="hex"
+            data-i18n="tabHex"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-uni"
+            id="tabbtn-uni"
+            data-tab="uni"
+            data-i18n="tabUni"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-hash"
+            id="tabbtn-hash"
+            data-tab="hash"
+            data-i18n="tabHash"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-more"
+            id="tabbtn-more"
+            data-tab="more"
+            data-i18n="tabMore"
+          ></button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-txt"
+            id="tabbtn-txt"
+            data-tab="txt"
+            data-i18n="tabTxt"
+          ></button>
+        </div>
+
+        <div
+          id="tab-enc"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-enc"
+          aria-hidden="false"
+        >
+          <section class="tool">
+            <h3 data-i18n="b64Title"></h3>
+            <label for="b64-in" data-i18n="commonInput"></label>
+            <textarea
+              id="b64-in"
+              spellcheck="false"
+              data-i18n-placeholder="b64Ph"
+            ></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="b64-enc"
+                data-i18n="btnEncode"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="b64-dec"
+                data-i18n="btnDecode"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="b64-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="b64-out" data-i18n="commonOutput"></label>
+            <textarea id="b64-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="b64-msg"></div>
+          </section>
+          <section class="tool">
+            <h3 data-i18n="urlTitle"></h3>
+            <label for="url-in" data-i18n="commonInput"></label>
+            <textarea id="url-in" spellcheck="false"></textarea>
+            <div class="row">
+              <button type="button" class="btn" id="url-ec">
+                encodeURIComponent
+              </button>
+              <button type="button" class="btn outline" id="url-dc">
+                decodeURIComponent
+              </button>
+              <button type="button" class="btn" id="url-eu">encodeURI</button>
+              <button type="button" class="btn outline" id="url-du">
+                decodeURI
+              </button>
+              <button
+                type="button"
+                class="btn outline"
+                id="url-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="url-out" data-i18n="commonOutput"></label>
+            <textarea id="url-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="url-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-html"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-html"
+          aria-hidden="true"
+        >
+          <section class="tool">
+            <h3 data-i18n="htmlTitle"></h3>
+            <label for="html-in" data-i18n="commonInput"></label>
+            <textarea
+              id="html-in"
+              spellcheck="false"
+              data-i18n-placeholder="htmlPh"
+            ></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="html-esc"
+                data-i18n="btnEscape"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="html-un"
+                data-i18n="btnUnescape"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="html-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="html-out" data-i18n="commonOutput"></label>
+            <textarea id="html-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="html-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-json"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-json"
+          aria-hidden="true"
+        >
+          <section class="tool span2">
+            <h3 data-i18n="jsonTitle"></h3>
+            <label for="json-in" data-i18n="commonInput"></label>
+            <textarea
+              id="json-in"
+              spellcheck="false"
+              style="min-height: 8rem"
+              data-i18n-placeholder="jsonPh"
+            ></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="json-fmt"
+                data-i18n="jsonFmt"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="json-min"
+                data-i18n="jsonMin"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="json-ok"
+                data-i18n="jsonOk"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="json-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="json-out" data-i18n="commonOutput"></label>
+            <textarea
+              id="json-out"
+              readonly
+              spellcheck="false"
+              style="min-height: 8rem"
+            ></textarea>
+            <div class="msg" id="json-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-time"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-time"
+          aria-hidden="true"
+        >
+          <section class="tool">
+            <h3 data-i18n="tsTitle"></h3>
+            <label for="ts-in" data-i18n="tsLabelIn"></label>
+            <input
+              type="text"
+              id="ts-in"
+              inputmode="numeric"
+              data-i18n-placeholder="tsPh"
+            />
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="ts-to-loc"
+                data-i18n="tsToLocal"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="ts-now-s"
+                data-i18n="tsNowS"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="ts-now-ms"
+                data-i18n="tsNowMs"
+              ></button>
+            </div>
+            <label for="ts-out-loc" data-i18n="tsLabelOut"></label>
+            <textarea id="ts-out-loc" readonly rows="3"></textarea>
+            <div class="msg" id="ts-msg"></div>
+          </section>
+          <section class="tool">
+            <h3 data-i18n="dtTitle"></h3>
+            <label for="dt-in" data-i18n="dtLabelIn"></label>
+            <input type="text" id="dt-in" data-i18n-placeholder="dtPh" />
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="dt-to-s"
+                data-i18n="dtOutS"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="dt-to-ms"
+                data-i18n="dtOutMs"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="dt-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="dt-out" data-i18n="commonOutput"></label>
+            <textarea id="dt-out" readonly rows="2"></textarea>
+            <div class="msg" id="dt-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-hex"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-hex"
+          aria-hidden="true"
+        >
+          <section class="tool">
+            <h3 data-i18n="hexTitle"></h3>
+            <label for="hex-txt" data-i18n="commonText"></label>
+            <textarea id="hex-txt" spellcheck="false"></textarea>
+            <div class="row">
+              <label
+                ><input type="checkbox" id="hex-spaces" checked />
+                <span data-i18n="hexChkSpaces"></span
+              ></label>
+              <button
+                type="button"
+                class="btn"
+                id="hex-tohex"
+                data-i18n="hexBtnToHex"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="hex-copy1"
+                data-i18n="hexBtnCopyHex"
+              ></button>
+            </div>
+            <label for="hex-hex" data-i18n="hexLabelHex"></label>
+            <textarea id="hex-hex" spellcheck="false"></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn outline"
+                id="hex-totxt"
+                data-i18n="hexBtnToTxt"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="hex-copy2"
+                data-i18n="hexBtnCopyTxt"
+              ></button>
+            </div>
+            <div class="msg" id="hex-msg"></div>
+          </section>
+          <section class="tool">
+            <h3 data-i18n="hxb64Title"></h3>
+            <label for="hxb64-hex" data-i18n="hxb64Label"></label>
+            <textarea id="hxb64-hex" spellcheck="false"></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="hxb64-to64"
+                data-i18n="hxb64To64"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="hxb64-from64"
+                data-i18n="hxb64From64"
+              ></button>
+            </div>
+            <label for="hxb64-out" data-i18n="hxb64Out"></label>
+            <textarea id="hxb64-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="hxb64-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-uni"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-uni"
+          aria-hidden="true"
+        >
+          <section class="tool">
+            <h3 data-i18n="uniTitle"></h3>
+            <label for="uni-in" data-i18n="commonText"></label>
+            <textarea id="uni-in" spellcheck="false"></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="uni-json"
+                data-i18n="uniStringify"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="uni-json-parse"
+                data-i18n="uniParse"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="uni-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="uni-out" data-i18n="commonOutput"></label>
+            <textarea id="uni-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="uni-msg"></div>
+          </section>
+          <section class="tool">
+            <h3 data-i18n="cpTitle"></h3>
+            <label for="cp-in" data-i18n="commonText"></label>
+            <textarea id="cp-in" spellcheck="false"></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="cp-list"
+                data-i18n="cpBtnList"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="cp-copy"
+                data-i18n="btnCopy"
+              ></button>
+            </div>
+            <label for="cp-out" data-i18n="cpLabelOut"></label>
+            <textarea
+              id="cp-out"
+              readonly
+              spellcheck="false"
+              style="min-height: 7rem"
+            ></textarea>
+            <div class="msg" id="cp-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-hash"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-hash"
+          aria-hidden="true"
+        >
+          <section class="tool span2">
+            <h3 data-i18n="hashTitle"></h3>
+            <label for="hash-in" data-i18n="hashLabelIn"></label>
+            <textarea id="hash-in" spellcheck="false"></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="hash256"
+                data-i18n="hash256"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="hash1"
+                data-i18n="hash1"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="hash-md5"
+                data-i18n="hashMd5"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="hash-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="hash-out" data-i18n="commonOutput"></label>
+            <textarea id="hash-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="hash-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-more"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-more"
+          aria-hidden="true"
+        >
+          <section class="tool span2">
+            <h3 data-i18n="reTitle"></h3>
+            <label for="re-in" data-i18n="reLabelSrc"></label>
+            <textarea id="re-in" spellcheck="false"></textarea>
+            <div class="row">
+              <label
+                for="re-pat"
+                style="flex: 1; min-width: 8rem"
+                data-i18n="rePatLabel"
+              ></label>
+            </div>
+            <input
+              type="text"
+              id="re-pat"
+              spellcheck="false"
+              data-i18n-placeholder="rePatPh"
+            />
+            <div class="row">
+              <label for="re-flags" data-i18n="reFlags"></label>
+              <input
+                type="text"
+                id="re-flags"
+                style="max-width: 6rem"
+                data-i18n-placeholder="reFlagsPh"
+                spellcheck="false"
+              />
+              <label
+                ><input type="checkbox" id="re-def-g" checked />
+                <span data-i18n="reDefG"></span
+              ></label>
+            </div>
+            <label for="re-repl" data-i18n="reReplLabel"></label>
+            <textarea
+              id="re-repl"
+              rows="2"
+              spellcheck="false"
+              data-i18n-placeholder="reReplPh"
+            ></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="re-run"
+                data-i18n="reRun"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="re-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="re-out" data-i18n="reLabelOut"></label>
+            <textarea id="re-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="re-msg"></div>
+          </section>
+          <section class="tool span2">
+            <h3 data-i18n="jwtTitle"></h3>
+            <p
+              style="margin: 0; font-size: 0.78rem; color: var(--muted)"
+              data-i18n="jwtHint"
+            ></p>
+            <label for="jwt-in" data-i18n="jwtLabelIn"></label>
+            <textarea
+              id="jwt-in"
+              spellcheck="false"
+              placeholder="eyJhbGciOi..."
+            ></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="jwt-decode"
+                data-i18n="jwtBtnDecode"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="jwt-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="jwt-out" data-i18n="jwtLabelOut"></label>
+            <textarea id="jwt-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="jwt-msg"></div>
+          </section>
+        </div>
+
+        <div
+          id="tab-txt"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="tabbtn-txt"
+          aria-hidden="true"
+        >
+          <section class="tool span2">
+            <h3 data-i18n="txtTitle"></h3>
+            <label for="txt-in" data-i18n="commonInput"></label>
+            <textarea id="txt-in" spellcheck="false"></textarea>
+            <div class="row">
+              <button
+                type="button"
+                class="btn"
+                id="txt-up"
+                data-i18n="txtUp"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-low"
+                data-i18n="txtLow"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-trim-line"
+                data-i18n="txtTrimLine"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-noblank"
+                data-i18n="txtNoBlank"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-sort"
+                data-i18n="txtSort"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-uniq"
+                data-i18n="txtUniq"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-crlf"
+                data-i18n="txtCrlf"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-lf"
+                data-i18n="txtLf"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-stats"
+                data-i18n="txtStats"
+              ></button>
+              <button
+                type="button"
+                class="btn outline"
+                id="txt-copy"
+                data-i18n="commonCopy"
+              ></button>
+            </div>
+            <label for="txt-out" data-i18n="commonOutput"></label>
+            <textarea id="txt-out" readonly spellcheck="false"></textarea>
+            <div class="msg" id="txt-msg"></div>
+          </section>
+        </div>
+      </main>
+
+      <aside class="ads-rail" aria-label="Advertisement" aria-hidden="true">
+        <div
+          class="ad-slot ad-slot--160x300"
+          data-ad="160x300-right"
+          data-ad-placement="banner-sidebar"
+          aria-hidden="true"
+        >
+          <script>
+            atOptions = {
+              key: "8bcce5c7f5523128e98f1efb2fc92405",
+              format: "iframe",
+              height: 300,
+              width: 160,
+              params: {},
+            };
+          </script>
+          <script
+            src="https://molecularshindy.com/8bcce5c7f5523128e98f1efb2fc92405/invoke.js"
+          ></script>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <!-- <a href="../index.html" data-i18n="footerIndex"></a> -->
+    </footer>
+
+    <script src="md5.lib.js"></script>
+    <script src="locale.js"></script>
+    <script>
+      (function () {
+        var tr = SubuToolsLocale.t;
+        SubuToolsLocale.apply();
+        document
+          .getElementById("lang-en")
+          .addEventListener("click", function () {
+            SubuToolsLocale.setLocale("en");
+          });
+        document
+          .getElementById("lang-zh")
+          .addEventListener("click", function () {
+            SubuToolsLocale.setLocale("zh");
+          });
+
+        function setMsg(id, text, ok) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          el.textContent = text || "";
+          el.className = "msg" + (ok ? " ok" : "");
+        }
+        function copyText(text, msgId) {
+          if (!text) {
+            setMsg(msgId, tr("msgCopyEmpty"));
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard
+              .writeText(text)
+              .then(function () {
+                setMsg(msgId, tr("msgCopied"), true);
+              })
+              .catch(function () {
+                setMsg(msgId, tr("msgCopyFail"));
+              });
+          } else {
+            setMsg(msgId, tr("msgNoClipboard"));
+          }
+        }
+
+        /* Tabs */
+        var tabBtns = document.querySelectorAll(".tabs [data-tab]");
+        var panels = document.querySelectorAll(".panel");
+        tabBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-tab");
+            tabBtns.forEach(function (b) {
+              b.setAttribute("aria-selected", b === btn ? "true" : "false");
+            });
+            panels.forEach(function (p) {
+              var show = p.id === "tab-" + id;
+              p.setAttribute("aria-hidden", show ? "false" : "true");
+            });
+          });
+        });
+
+        /* Base64 */
+        function utf8ToB64(s) {
+          return btoa(unescape(encodeURIComponent(s)));
+        }
+        function b64ToUtf8(s) {
+          return decodeURIComponent(escape(atob(s.replace(/\s/g, ""))));
+        }
+        document
+          .getElementById("b64-enc")
+          .addEventListener("click", function () {
+            setMsg("b64-msg", "");
+            try {
+              document.getElementById("b64-out").value = utf8ToB64(
+                document.getElementById("b64-in").value,
+              );
+            } catch (e) {
+              setMsg("b64-msg", e.message || tr("msgEncodeFail"));
+            }
+          });
+        document
+          .getElementById("b64-dec")
+          .addEventListener("click", function () {
+            setMsg("b64-msg", "");
+            try {
+              document.getElementById("b64-out").value = b64ToUtf8(
+                document.getElementById("b64-in").value,
+              );
+            } catch (e) {
+              setMsg("b64-msg", tr("msgB64Invalid"));
+            }
+          });
+        document
+          .getElementById("b64-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("b64-out").value, "b64-msg");
+          });
+
+        /* URL */
+        document
+          .getElementById("url-ec")
+          .addEventListener("click", function () {
+            setMsg("url-msg", "");
+            try {
+              document.getElementById("url-out").value = encodeURIComponent(
+                document.getElementById("url-in").value,
+              );
+            } catch (e) {
+              setMsg("url-msg", e.message || tr("msgFail"));
+            }
+          });
+        document
+          .getElementById("url-dc")
+          .addEventListener("click", function () {
+            setMsg("url-msg", "");
+            try {
+              document.getElementById("url-out").value = decodeURIComponent(
+                document.getElementById("url-in").value,
+              );
+            } catch (e) {
+              setMsg("url-msg", tr("msgDecodeUriFail"));
+            }
+          });
+        document
+          .getElementById("url-eu")
+          .addEventListener("click", function () {
+            setMsg("url-msg", "");
+            try {
+              document.getElementById("url-out").value = encodeURI(
+                document.getElementById("url-in").value,
+              );
+            } catch (e) {
+              setMsg("url-msg", e.message || tr("msgFail"));
+            }
+          });
+        document
+          .getElementById("url-du")
+          .addEventListener("click", function () {
+            setMsg("url-msg", "");
+            try {
+              document.getElementById("url-out").value = decodeURI(
+                document.getElementById("url-in").value,
+              );
+            } catch (e) {
+              setMsg("url-msg", tr("msgDecodeUriFail2"));
+            }
+          });
+        document
+          .getElementById("url-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("url-out").value, "url-msg");
+          });
+
+        /* HTML */
+        var htmlMap = [
+          ["&", "&amp;"],
+          ["<", "&lt;"],
+          [">", "&gt;"],
+          ['"', "&quot;"],
+          ["'", "&#39;"],
+        ];
+        document
+          .getElementById("html-esc")
+          .addEventListener("click", function () {
+            setMsg("html-msg", "");
+            var s = document.getElementById("html-in").value;
+            htmlMap.forEach(function (pair) {
+              s = s.split(pair[0]).join(pair[1]);
+            });
+            document.getElementById("html-out").value = s;
+          });
+        document
+          .getElementById("html-un")
+          .addEventListener("click", function () {
+            setMsg("html-msg", "");
+            var s = document.getElementById("html-in").value;
+            htmlMap
+              .slice()
+              .reverse()
+              .forEach(function (pair) {
+                s = s.split(pair[1]).join(pair[0]);
+              });
+            document.getElementById("html-out").value = s;
+          });
+        document
+          .getElementById("html-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("html-out").value, "html-msg");
+          });
+
+        /* JSON */
+        document
+          .getElementById("json-fmt")
+          .addEventListener("click", function () {
+            setMsg("json-msg", "");
+            try {
+              var o = JSON.parse(document.getElementById("json-in").value);
+              document.getElementById("json-out").value = JSON.stringify(
+                o,
+                null,
+                2,
+              );
+              setMsg("json-msg", tr("msgJsonFmtOk"), true);
+            } catch (e) {
+              setMsg("json-msg", e.message || tr("msgJsonParseErr"));
+            }
+          });
+        document
+          .getElementById("json-min")
+          .addEventListener("click", function () {
+            setMsg("json-msg", "");
+            try {
+              var o = JSON.parse(document.getElementById("json-in").value);
+              document.getElementById("json-out").value = JSON.stringify(o);
+              setMsg("json-msg", tr("msgJsonMinOk"), true);
+            } catch (e) {
+              setMsg("json-msg", e.message || tr("msgJsonParseErr"));
+            }
+          });
+        document
+          .getElementById("json-ok")
+          .addEventListener("click", function () {
+            setMsg("json-msg", "");
+            try {
+              JSON.parse(document.getElementById("json-in").value);
+              document.getElementById("json-out").value = tr("msgJsonValid");
+              setMsg("json-msg", tr("msgJsonCheckOk"), true);
+            } catch (e) {
+              setMsg("json-msg", e.message || tr("msgJsonCheckFail"));
+              document.getElementById("json-out").value = "";
+            }
+          });
+        document
+          .getElementById("json-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("json-out").value, "json-msg");
+          });
+
+        /* Time */
+        function parseTs(n) {
+          var s = String(n).trim();
+          if (!/^\d+$/.test(s)) return null;
+          var num = parseInt(s, 10);
+          if (s.length >= 13) return num;
+          return num * 1000;
+        }
+        document
+          .getElementById("ts-to-loc")
+          .addEventListener("click", function () {
+            setMsg("ts-msg", "");
+            var raw = document.getElementById("ts-in").value.trim();
+            var ms = parseTs(raw);
+            if (ms == null) {
+              setMsg("ts-msg", tr("msgTsNeedDigits"));
+              return;
+            }
+            var d = new Date(ms);
+            if (isNaN(d.getTime())) {
+              setMsg("ts-msg", tr("msgTsInvalid"));
+              return;
+            }
+            document.getElementById("ts-out-loc").value =
+              d.toString() +
+              "\n" +
+              tr("tsLineIso") +
+              " " +
+              d.toISOString() +
+              "\n" +
+              tr("tsLineMs") +
+              " " +
+              ms +
+              "\n" +
+              tr("tsLineSec") +
+              " " +
+              Math.floor(ms / 1000);
+            setMsg("ts-msg", tr("msgTsDone"), true);
+          });
+        document
+          .getElementById("ts-now-s")
+          .addEventListener("click", function () {
+            document.getElementById("ts-in").value = String(
+              Math.floor(Date.now() / 1000),
+            );
+            setMsg("ts-msg", "");
+          });
+        document
+          .getElementById("ts-now-ms")
+          .addEventListener("click", function () {
+            document.getElementById("ts-in").value = String(Date.now());
+            setMsg("ts-msg", "");
+          });
+        document
+          .getElementById("dt-to-s")
+          .addEventListener("click", function () {
+            setMsg("dt-msg", "");
+            var d = new Date(document.getElementById("dt-in").value.trim());
+            if (isNaN(d.getTime())) {
+              setMsg("dt-msg", tr("msgDtBad"));
+              document.getElementById("dt-out").value = "";
+              return;
+            }
+            document.getElementById("dt-out").value = String(
+              Math.floor(d.getTime() / 1000),
+            );
+            setMsg("dt-msg", tr("msgDtSec"), true);
+          });
+        document
+          .getElementById("dt-to-ms")
+          .addEventListener("click", function () {
+            setMsg("dt-msg", "");
+            var d = new Date(document.getElementById("dt-in").value.trim());
+            if (isNaN(d.getTime())) {
+              setMsg("dt-msg", tr("msgDtBad"));
+              document.getElementById("dt-out").value = "";
+              return;
+            }
+            document.getElementById("dt-out").value = String(d.getTime());
+            setMsg("dt-msg", tr("msgDtMs"), true);
+          });
+        document
+          .getElementById("dt-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("dt-out").value, "dt-msg");
+          });
+
+        /* Hex */
+        function hexToBytes(hex) {
+          var h = hex.replace(/\s+/g, "");
+          if (h.length % 2 !== 0) throw new Error(tr("msgHexEven"));
+          var arr = new Uint8Array(h.length / 2);
+          for (var i = 0; i < h.length; i += 2) {
+            arr[i / 2] = parseInt(h.substr(i, 2), 16);
+          }
+          return arr;
+        }
+        document
+          .getElementById("hex-tohex")
+          .addEventListener("click", function () {
+            setMsg("hex-msg", "");
+            try {
+              var bytes = new TextEncoder().encode(
+                document.getElementById("hex-txt").value,
+              );
+              var sp = document.getElementById("hex-spaces").checked;
+              var parts = [];
+              for (var i = 0; i < bytes.length; i++) {
+                parts.push(bytes[i].toString(16).padStart(2, "0"));
+              }
+              document.getElementById("hex-hex").value = sp
+                ? parts.join(" ")
+                : parts.join("");
+              setMsg("hex-msg", tr("msgHexDone"), true);
+            } catch (e) {
+              setMsg("hex-msg", e.message || tr("msgFail"));
+            }
+          });
+        document
+          .getElementById("hex-totxt")
+          .addEventListener("click", function () {
+            setMsg("hex-msg", "");
+            try {
+              var bytes = hexToBytes(document.getElementById("hex-hex").value);
+              document.getElementById("hex-txt").value = new TextDecoder(
+                "utf-8",
+                { fatal: true },
+              ).decode(bytes);
+              setMsg("hex-msg", tr("msgHexDecoded"), true);
+            } catch (e) {
+              setMsg("hex-msg", e.message || tr("msgHexUtf8Fail"));
+            }
+          });
+        document
+          .getElementById("hex-copy1")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("hex-hex").value, "hex-msg");
+          });
+        document
+          .getElementById("hex-copy2")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("hex-txt").value, "hex-msg");
+          });
+
+        document
+          .getElementById("hxb64-to64")
+          .addEventListener("click", function () {
+            setMsg("hxb64-msg", "");
+            try {
+              var bytes = hexToBytes(
+                document.getElementById("hxb64-hex").value,
+              );
+              var bin = "";
+              for (var i = 0; i < bytes.length; i++)
+                bin += String.fromCharCode(bytes[i]);
+              document.getElementById("hxb64-out").value = btoa(bin);
+              setMsg("hxb64-msg", tr("msgDone"), true);
+            } catch (e) {
+              setMsg("hxb64-msg", e.message || tr("msgFail"));
+            }
+          });
+        document
+          .getElementById("hxb64-from64")
+          .addEventListener("click", function () {
+            setMsg("hxb64-msg", "");
+            try {
+              var bin = atob(
+                document.getElementById("hxb64-hex").value.replace(/\s/g, ""),
+              );
+              var bytes = new Uint8Array(bin.length);
+              for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              var parts = [];
+              for (var j = 0; j < bytes.length; j++) {
+                parts.push(bytes[j].toString(16).padStart(2, "0"));
+              }
+              document.getElementById("hxb64-out").value = parts.join(" ");
+              setMsg("hxb64-msg", tr("msgDone"), true);
+            } catch (e) {
+              setMsg("hxb64-msg", tr("msgB64Fail"));
+            }
+          });
+
+        /* Unicode / JSON string */
+        document
+          .getElementById("uni-json")
+          .addEventListener("click", function () {
+            setMsg("uni-msg", "");
+            try {
+              document.getElementById("uni-out").value = JSON.stringify(
+                document.getElementById("uni-in").value,
+              );
+              setMsg("uni-msg", tr("msgUniBuilt"), true);
+            } catch (e) {
+              setMsg("uni-msg", e.message || tr("msgFail"));
+            }
+          });
+        document
+          .getElementById("uni-json-parse")
+          .addEventListener("click", function () {
+            setMsg("uni-msg", "");
+            try {
+              var v = JSON.parse(document.getElementById("uni-in").value);
+              if (typeof v !== "string") {
+                setMsg("uni-msg", tr("msgUniNotStr"));
+                return;
+              }
+              document.getElementById("uni-out").value = v;
+              setMsg("uni-msg", tr("msgDone"), true);
+            } catch (e) {
+              setMsg("uni-msg", e.message || tr("msgUniParseFail"));
+            }
+          });
+        document
+          .getElementById("uni-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("uni-out").value, "uni-msg");
+          });
+
+        document
+          .getElementById("cp-list")
+          .addEventListener("click", function () {
+            setMsg("cp-msg", "");
+            var s = document.getElementById("cp-in").value;
+            var lines = [];
+            for (var i = 0; i < s.length; ) {
+              var code = s.codePointAt(i);
+              var ch = String.fromCodePoint(code);
+              var hex = code.toString(16).toUpperCase();
+              lines.push(ch + "\tU+" + hex.padStart(4, "0") + "\t" + code);
+              i += code > 0xffff ? 2 : 1;
+            }
+            document.getElementById("cp-out").value = lines.join("\n");
+            setMsg(
+              "cp-msg",
+              tr("msgCpResult").replace(/\{\{n\}\}/g, String(lines.length)),
+              true,
+            );
+          });
+        document
+          .getElementById("cp-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("cp-out").value, "cp-msg");
+          });
+
+        /* Hash */
+        function bufToHex(buf) {
+          return Array.prototype.map
+            .call(new Uint8Array(buf), function (b) {
+              return b.toString(16).padStart(2, "0");
+            })
+            .join("");
+        }
+        async function digest(algo, text) {
+          var enc = new TextEncoder();
+          var data = enc.encode(text);
+          var hash = await crypto.subtle.digest(algo, data);
+          return bufToHex(hash);
+        }
+        document
+          .getElementById("hash256")
+          .addEventListener("click", function () {
+            setMsg("hash-msg", "");
+            if (!window.crypto || !crypto.subtle) {
+              setMsg("hash-msg", tr("msgCryptoNo"));
+              return;
+            }
+            digest("SHA-256", document.getElementById("hash-in").value)
+              .then(function (h) {
+                document.getElementById("hash-out").value = h;
+                setMsg("hash-msg", tr("msgSha256Ok"), true);
+              })
+              .catch(function (e) {
+                setMsg("hash-msg", e.message || tr("msgHashCalcFail"));
+              });
+          });
+        document.getElementById("hash1").addEventListener("click", function () {
+          setMsg("hash-msg", "");
+          if (!window.crypto || !crypto.subtle) {
+            setMsg("hash-msg", tr("msgCryptoNo"));
+            return;
+          }
+          digest("SHA-1", document.getElementById("hash-in").value)
+            .then(function (h) {
+              document.getElementById("hash-out").value = h;
+              setMsg("hash-msg", tr("msgSha1Ok"), true);
+            })
+            .catch(function () {
+              setMsg("hash-msg", tr("msgSha1No"));
+            });
+        });
+        document
+          .getElementById("hash-md5")
+          .addEventListener("click", function () {
+            setMsg("hash-msg", "");
+            try {
+              if (typeof md5 !== "function") {
+                setMsg("hash-msg", tr("msgMd5NoLib"));
+                return;
+              }
+              document.getElementById("hash-out").value = md5(
+                document.getElementById("hash-in").value,
+              );
+              setMsg("hash-msg", tr("msgMd5Ok"), true);
+            } catch (e) {
+              setMsg("hash-msg", e.message || tr("msgMd5Fail"));
+            }
+          });
+        document
+          .getElementById("hash-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("hash-out").value, "hash-msg");
+          });
+
+        /* Text */
+        var txtIn = document.getElementById("txt-in");
+        var txtOut = document.getElementById("txt-out");
+        function applyTxt(fn) {
+          setMsg("txt-msg", "");
+          try {
+            txtOut.value = fn(txtIn.value);
+            setMsg("txt-msg", tr("msgTxtDone"), true);
+          } catch (e) {
+            setMsg("txt-msg", e.message || tr("msgTxtFail"));
+          }
+        }
+        document
+          .getElementById("txt-up")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s.toUpperCase();
+            });
+          });
+        document
+          .getElementById("txt-low")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s.toLowerCase();
+            });
+          });
+        document
+          .getElementById("txt-trim-line")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s
+                .split(/\r?\n/)
+                .map(function (line) {
+                  return line.trim();
+                })
+                .join("\n");
+            });
+          });
+        document
+          .getElementById("txt-noblank")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s
+                .split(/\r?\n/)
+                .filter(function (line) {
+                  return line.trim().length > 0;
+                })
+                .join("\n");
+            });
+          });
+        document
+          .getElementById("txt-sort")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s
+                .split(/\r?\n/)
+                .sort(function (a, b) {
+                  return a.localeCompare(b);
+                })
+                .join("\n");
+            });
+          });
+        document
+          .getElementById("txt-uniq")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              var seen = Object.create(null);
+              return s
+                .split(/\r?\n/)
+                .filter(function (line) {
+                  if (seen[line]) return false;
+                  seen[line] = true;
+                  return true;
+                })
+                .join("\n");
+            });
+          });
+        document
+          .getElementById("txt-crlf")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s.replace(/\r?\n/g, "\r\n");
+            });
+          });
+        document
+          .getElementById("txt-lf")
+          .addEventListener("click", function () {
+            applyTxt(function (s) {
+              return s.replace(/\r\n/g, "\n");
+            });
+          });
+        document
+          .getElementById("txt-stats")
+          .addEventListener("click", function () {
+            setMsg("txt-msg", "");
+            var s = txtIn.value;
+            var lines = s.length === 0 ? 0 : s.split(/\r?\n/).length;
+            var nonEmpty = s.split(/\r?\n/).filter(function (l) {
+              return l.length > 0;
+            }).length;
+            var chars = s.length;
+            var bytes = new TextEncoder().encode(s).length;
+            txtOut.value =
+              tr("txtStatChars") +
+              " " +
+              chars +
+              "\n" +
+              tr("txtStatBytes") +
+              " " +
+              bytes +
+              "\n" +
+              tr("txtStatLines") +
+              " " +
+              lines +
+              "\n" +
+              tr("txtStatNonEmpty") +
+              " " +
+              nonEmpty;
+            setMsg("txt-msg", tr("msgTxtStatsOk"), true);
+          });
+        document
+          .getElementById("txt-copy")
+          .addEventListener("click", function () {
+            copyText(txtOut.value, "txt-msg");
+          });
+
+        /* Base64URL → UTF-8（JWT 段） */
+        function b64UrlToUtf8(segment) {
+          var s = segment.replace(/-/g, "+").replace(/_/g, "/");
+          var pad = s.length % 4;
+          if (pad) s += "====".slice(pad);
+          var bin = atob(s);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+        }
+        document
+          .getElementById("jwt-decode")
+          .addEventListener("click", function () {
+            setMsg("jwt-msg", "");
+            var raw = document
+              .getElementById("jwt-in")
+              .value.trim()
+              .replace(/^Bearer\s+/i, "");
+            var parts = raw.split(".");
+            if (parts.length < 2) {
+              setMsg("jwt-msg", tr("msgJwtNeedTwo"));
+              document.getElementById("jwt-out").value = "";
+              return;
+            }
+            var payloadStr;
+            try {
+              payloadStr = b64UrlToUtf8(parts[1]);
+            } catch (e) {
+              setMsg("jwt-msg", tr("msgJwtB64Fail"));
+              document.getElementById("jwt-out").value = "";
+              return;
+            }
+            try {
+              var obj = JSON.parse(payloadStr);
+              document.getElementById("jwt-out").value = JSON.stringify(
+                obj,
+                null,
+                2,
+              );
+              setMsg("jwt-msg", tr("msgJwtJsonOk"), true);
+            } catch (e) {
+              document.getElementById("jwt-out").value = payloadStr;
+              setMsg("jwt-msg", tr("msgJwtRaw"), true);
+            }
+          });
+        document
+          .getElementById("jwt-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("jwt-out").value, "jwt-msg");
+          });
+
+        /* 正则替换 */
+        document
+          .getElementById("re-run")
+          .addEventListener("click", function () {
+            setMsg("re-msg", "");
+            var text = document.getElementById("re-in").value;
+            var pat = document.getElementById("re-pat").value;
+            if (!pat) {
+              setMsg("re-msg", tr("msgReNeedPat"));
+              return;
+            }
+            var rawFlags = (
+              document.getElementById("re-flags").value || ""
+            ).replace(/[^gimsuy]/gi, "");
+            var flags = rawFlags;
+            if (
+              document.getElementById("re-def-g").checked &&
+              flags.indexOf("g") === -1
+            ) {
+              flags += "g";
+            }
+            var repl = document.getElementById("re-repl").value;
+            var r;
+            try {
+              r = new RegExp(pat, flags);
+            } catch (e) {
+              setMsg("re-msg", e.message || tr("msgReInvalid"));
+              return;
+            }
+            try {
+              document.getElementById("re-out").value = text.replace(r, repl);
+              setMsg("re-msg", tr("msgTxtDone"), true);
+            } catch (e) {
+              setMsg("re-msg", e.message || tr("msgReReplaceErr"));
+            }
+          });
+        document
+          .getElementById("re-copy")
+          .addEventListener("click", function () {
+            copyText(document.getElementById("re-out").value, "re-msg");
+          });
+      })();
+    </script>
+  </body>
+</html>
